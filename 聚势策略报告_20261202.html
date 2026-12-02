@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聚势策略报告</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f7fa; color: #333; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 12px; margin-bottom: 20px; }
+        .header h1 { font-size: 28px; margin-bottom: 10px; }
+        .header .meta { opacity: 0.9; font-size: 14px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); text-align: center; }
+        .stat-card .label { font-size: 12px; color: #666; margin-bottom: 8px; }
+        .stat-card .value { font-size: 32px; font-weight: bold; }
+        .stat-card .value.red { color: #f5222d; }
+        .stat-card .value.green { color: #52c41a; }
+        .stat-card .value.neutral { color: #faad14; }
+        .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(600px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .chart-card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .chart-card h3 { font-size: 16px; margin-bottom: 15px; color: #333; border-left: 4px solid #667eea; padding-left: 10px; }
+        .chart { width: 100%; height: 350px; }
+        .signal-table { background: white; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); overflow: hidden; }
+        .signal-table h3 { padding: 20px; border-bottom: 1px solid #eee; font-size: 16px; border-left: 4px solid #667eea; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #f0f0f0; }
+        th { background: #fafafa; font-weight: 600; font-size: 12px; color: #666; }
+        tr:hover { background: #f5f7fa; }
+        .badge { padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 500; display: inline-block; }
+        .badge.strong-long { background: #fff1f0; color: #cf1322; border: 1px solid #ff7875; }
+        .badge.moderate-long { background: #ffccc7; color: #f5222d; border: 1px solid #ffa39e; }
+        .badge.neutral { background: #fff7e6; color: #fa8c16; border: 1px solid #ffd591; }
+        .badge.moderate-short { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+        .badge.strong-short { background: #d9f7be; color: #389e0d; border: 1px solid #b7eb8f; }
+        .score-bar { width: 80px; height: 6px; background: #f0f0f0; border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 8px; }
+        .score-bar .fill { height: 100%; border-radius: 3px; }
+        .score-bar .fill.red { background: #f5222d; }
+        .score-bar .fill.green { background: #52c41a; }
+        .number { font-family: 'SF Mono', Monaco, monospace; }
+        .red { color: #f5222d; }
+        .green { color: #52c41a; }
+        .link-btn { background: #667eea; color: white; padding: 6px 12px; border-radius: 4px; text-decoration: none; font-size: 12px; display: inline-block; }
+        .link-btn:hover { background: #5a67d8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 聚势策略报告</h1>
+            <div class="meta">基于大户持仓净头寸变化生成 | 数据日期: 2026-12-02 | 生成时间: 2026-12-03 06:03</div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="label">强烈看多</div>
+                <div class="value red" id="strongLong">27</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">适度看多</div>
+                <div class="value" style="color:#ff7875" id="moderateLong">11</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">中性</div>
+                <div class="value neutral" id="neutral">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">适度看空</div>
+                <div class="value" style="color:#95de64" id="moderateShort">1</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">强烈看空</div>
+                <div class="value green" id="strongShort">5</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">总品种数</div>
+                <div class="value" style="color:#333" id="totalCount">78</div>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-bottom: 20px;">
+            <a href="品种持仓表.html" class="link-btn">← 返回品种持仓表</a>
+        </div>
+
+        <div class="chart-grid">
+            <div class="chart-card">
+                <h3>📊 信号得分排名 (Top 15)</h3>
+                <div id="rankChart" class="chart"></div>
+            </div>
+            <div class="chart-card">
+                <h3>🎯 多空力量分布</h3>
+                <div id="scatterChart" class="chart"></div>
+            </div>
+        </div>
+
+        <div class="chart-grid">
+            <div class="chart-card">
+                <h3>📈 信号类型分布</h3>
+                <div id="pieChart" class="chart"></div>
+            </div>
+            <div class="chart-card">
+                <h3>💰 净持仓市值分布 (Top 15)</h3>
+                <div id="barChart" class="chart"></div>
+            </div>
+        </div>
+
+        <div class="signal-table">
+            <h3>📋 完整信号列表</h3>
+            <table id="signalTable">
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>品种</th>
+                        <th>信号类型</th>
+                        <th>得分</th>
+                        <th>净持仓</th>
+                        <th>净持仓市值(万)</th>
+                        <th>多空账户比</th>
+                        <th>1日变化</th>
+                        <th>3日变化</th>
+                        <th>5日变化</th>
+                        <th>置信度</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const signalsData = [{"variety": "IM", "variety_name": "IM", "signal_type": "中性观望", "signal_score": 25.43, "current_net_position": 881, "current_net_market_value": 105216.87, "long_accounts": 90, "short_accounts": 41, "long_volume": 1228, "short_volume": 347, "net_position_change_1d": 0.0, "net_position_change_3d": 0.23, "net_position_change_5d": 70.41, "long_short_ratio": 2.2, "long_short_volume_ratio": 3.54, "momentum_score": 21.19, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "TS", "variety_name": "两年期国债", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 498, "current_net_market_value": 102314.72, "long_accounts": 14, "short_accounts": 0, "long_volume": 498, "short_volume": 0, "net_position_change_1d": 0.0, "net_position_change_3d": 13.7, "net_position_change_5d": 1975.0, "long_short_ratio": 14.0, "long_short_volume_ratio": 498.0, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "T", "variety_name": "T", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 675, "current_net_market_value": 74336.44, "long_accounts": 44, "short_accounts": 4, "long_volume": 693, "short_volume": 18, "net_position_change_1d": 0.0, "net_position_change_3d": 96.22, "net_position_change_5d": 306.63, "long_short_ratio": 11.0, "long_short_volume_ratio": 38.5, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "IF", "variety_name": "IF", "signal_type": "适度看多", "signal_score": 43.39, "current_net_position": 593, "current_net_market_value": 73348.55, "long_accounts": 61, "short_accounts": 20, "long_volume": 683, "short_volume": 90, "net_position_change_1d": 0.0, "net_position_change_3d": 3.31, "net_position_change_5d": 117.22, "long_short_ratio": 3.05, "long_short_volume_ratio": 7.59, "momentum_score": 36.16, "extreme_warning": false, "date": "2026-12-02", "confidence": "中"}, {"variety": "TF", "variety_name": "TF", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 637, "current_net_market_value": 68107.8, "long_accounts": 20, "short_accounts": 1, "long_volume": 647, "short_volume": 10, "net_position_change_1d": 0.0, "net_position_change_3d": 342.36, "net_position_change_5d": 615.73, "long_short_ratio": 20.0, "long_short_volume_ratio": 64.7, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "CU", "variety_name": "铜", "signal_type": "中性观望", "signal_score": -5.43, "current_net_position": -913, "current_net_market_value": -43995.67, "long_accounts": 26, "short_accounts": 60, "long_volume": 307, "short_volume": 1220, "net_position_change_1d": 0.0, "net_position_change_3d": -6.91, "net_position_change_5d": -8.18, "long_short_ratio": 0.43, "long_short_volume_ratio": 0.25, "momentum_score": -4.53, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "TA", "variety_name": "PTA", "signal_type": "中性观望", "signal_score": 9.21, "current_net_position": -8706, "current_net_market_value": -28240.6, "long_accounts": 50, "short_accounts": 36, "long_volume": 3312, "short_volume": 12018, "net_position_change_1d": 0.0, "net_position_change_3d": 8.08, "net_position_change_5d": 22.61, "long_short_ratio": 1.39, "long_short_volume_ratio": 0.28, "momentum_score": 9.21, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "ZN", "variety_name": "锌", "signal_type": "中性观望", "signal_score": 2.33, "current_net_position": -2193, "current_net_market_value": -26406.06, "long_accounts": 13, "short_accounts": 35, "long_volume": 195, "short_volume": 2388, "net_position_change_1d": 0.0, "net_position_change_3d": -2.19, "net_position_change_5d": 8.66, "long_short_ratio": 0.37, "long_short_volume_ratio": 0.08, "momentum_score": 1.94, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "TL", "variety_name": "TL", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 181, "current_net_market_value": 21327.93, "long_accounts": 29, "short_accounts": 12, "long_volume": 243, "short_volume": 62, "net_position_change_1d": 0.0, "net_position_change_3d": 0.0, "net_position_change_5d": 358.57, "long_short_ratio": 2.42, "long_short_volume_ratio": 3.92, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "SN", "variety_name": "锡", "signal_type": "中性观望", "signal_score": 12.57, "current_net_position": -674, "current_net_market_value": -21152.91, "long_accounts": 29, "short_accounts": 31, "long_volume": 203, "short_volume": 877, "net_position_change_1d": 0.0, "net_position_change_3d": 11.32, "net_position_change_5d": 30.59, "long_short_ratio": 0.94, "long_short_volume_ratio": 0.23, "momentum_score": 12.57, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "AG", "variety_name": "白银", "signal_type": "中性观望", "signal_score": -6.15, "current_net_position": -1170, "current_net_market_value": -18856.13, "long_accounts": 31, "short_accounts": 56, "long_volume": 379, "short_volume": 1549, "net_position_change_1d": 0.0, "net_position_change_3d": -24.6, "net_position_change_5d": 7.51, "long_short_ratio": 0.55, "long_short_volume_ratio": 0.24, "momentum_score": -5.13, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "AL", "variety_name": "铝", "signal_type": "中性观望", "signal_score": 23.9, "current_net_position": -1735, "current_net_market_value": -18506.75, "long_accounts": 22, "short_accounts": 59, "long_volume": 408, "short_volume": 2143, "net_position_change_1d": 0.0, "net_position_change_3d": 4.88, "net_position_change_5d": 61.5, "long_short_ratio": 0.37, "long_short_volume_ratio": 0.19, "momentum_score": 19.91, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "CF", "variety_name": "棉花", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 2334, "current_net_market_value": 18161.52, "long_accounts": 56, "short_accounts": 23, "long_volume": 2757, "short_volume": 423, "net_position_change_1d": 0.0, "net_position_change_3d": 285.79, "net_position_change_5d": 693.89, "long_short_ratio": 2.43, "long_short_volume_ratio": 6.52, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "IC", "variety_name": "IC", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 140, "current_net_market_value": 18073.0, "long_accounts": 60, "short_accounts": 26, "long_volume": 366, "short_volume": 226, "net_position_change_1d": 0.0, "net_position_change_3d": 4.48, "net_position_change_5d": 318.75, "long_short_ratio": 2.31, "long_short_volume_ratio": 1.62, "momentum_score": 96.97, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "PS", "variety_name": "PS", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 541, "current_net_market_value": 17939.99, "long_accounts": 19, "short_accounts": 14, "long_volume": 788, "short_volume": 247, "net_position_change_1d": 0.0, "net_position_change_3d": 9.96, "net_position_change_5d": 558.47, "long_short_ratio": 1.36, "long_short_volume_ratio": 3.19, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "PP", "variety_name": "聚丙烯", "signal_type": "中性观望", "signal_score": 4.14, "current_net_position": -3650, "current_net_market_value": -15979.7, "long_accounts": 40, "short_accounts": 32, "long_volume": 2508, "short_volume": 6158, "net_position_change_1d": 0.0, "net_position_change_3d": -8.21, "net_position_change_5d": 22.01, "long_short_ratio": 1.25, "long_short_volume_ratio": 0.41, "momentum_score": 4.14, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "M", "variety_name": "豆粕", "signal_type": "强烈看多", "signal_score": 88.47, "current_net_position": 5188, "current_net_market_value": 15689.16, "long_accounts": 62, "short_accounts": 25, "long_volume": 6669, "short_volume": 1481, "net_position_change_1d": 0.0, "net_position_change_3d": 34.72, "net_position_change_5d": 211.03, "long_short_ratio": 2.48, "long_short_volume_ratio": 4.5, "momentum_score": 73.72, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "JM", "variety_name": "焦煤", "signal_type": "中性观望", "signal_score": 20.0, "current_net_position": 1728, "current_net_market_value": 15160.92, "long_accounts": 85, "short_accounts": 20, "long_volume": 2337, "short_volume": 609, "net_position_change_1d": 0.0, "net_position_change_3d": 49.61, "net_position_change_5d": 5.95, "long_short_ratio": 4.25, "long_short_volume_ratio": 3.84, "momentum_score": 16.67, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "MA", "variety_name": "甲醇", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 4246, "current_net_market_value": 13901.64, "long_accounts": 57, "short_accounts": 18, "long_volume": 5362, "short_volume": 1116, "net_position_change_1d": 0.0, "net_position_change_3d": 203.72, "net_position_change_5d": 1390.58, "long_short_ratio": 3.17, "long_short_volume_ratio": 4.8, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "C", "variety_name": "玉米", "signal_type": "中性观望", "signal_score": -9.72, "current_net_position": -5548, "current_net_market_value": -12149.52, "long_accounts": 26, "short_accounts": 57, "long_volume": 5335, "short_volume": 10883, "net_position_change_1d": 0.0, "net_position_change_3d": -28.52, "net_position_change_5d": 1.51, "long_short_ratio": 0.46, "long_short_volume_ratio": 0.49, "momentum_score": -8.1, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "J", "variety_name": "焦炭", "signal_type": "中性观望", "signal_score": 18.21, "current_net_position": 591, "current_net_market_value": 11926.39, "long_accounts": 64, "short_accounts": 6, "long_volume": 616, "short_volume": 25, "net_position_change_1d": 0.0, "net_position_change_3d": 22.11, "net_position_change_5d": 28.48, "long_short_ratio": 10.67, "long_short_volume_ratio": 24.64, "momentum_score": 15.18, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "IH", "variety_name": "IH", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 140, "current_net_market_value": 11687.22, "long_accounts": 23, "short_accounts": 9, "long_volume": 222, "short_volume": 82, "net_position_change_1d": 0.0, "net_position_change_3d": 150.0, "net_position_change_5d": 324.24, "long_short_ratio": 2.56, "long_short_volume_ratio": 2.71, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "NI", "variety_name": "镍", "signal_type": "适度看多", "signal_score": 51.74, "current_net_position": 866, "current_net_market_value": 10453.45, "long_accounts": 36, "short_accounts": 18, "long_volume": 1170, "short_volume": 304, "net_position_change_1d": 0.0, "net_position_change_3d": 19.94, "net_position_change_5d": 123.77, "long_short_ratio": 2.0, "long_short_volume_ratio": 3.85, "momentum_score": 43.11, "extreme_warning": false, "date": "2026-12-02", "confidence": "中"}, {"variety": "SA", "variety_name": "纯碱", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 5194, "current_net_market_value": 10437.4, "long_accounts": 75, "short_accounts": 31, "long_volume": 8426, "short_volume": 3232, "net_position_change_1d": 0.0, "net_position_change_3d": 232.74, "net_position_change_5d": 413.46, "long_short_ratio": 2.42, "long_short_volume_ratio": 2.61, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "EG", "variety_name": "乙二醇", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 1931, "current_net_market_value": 10041.2, "long_accounts": 55, "short_accounts": 20, "long_volume": 2648, "short_volume": 717, "net_position_change_1d": 0.0, "net_position_change_3d": 398.97, "net_position_change_5d": 8877.27, "long_short_ratio": 2.75, "long_short_volume_ratio": 3.69, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "NR", "variety_name": "20号胶", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 563, "current_net_market_value": 9065.28, "long_accounts": 18, "short_accounts": 11, "long_volume": 612, "short_volume": 49, "net_position_change_1d": 0.0, "net_position_change_3d": 40.05, "net_position_change_5d": 241.21, "long_short_ratio": 1.64, "long_short_volume_ratio": 12.49, "momentum_score": 84.38, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "I", "variety_name": "铁矿石", "signal_type": "中性观望", "signal_score": 32.54, "current_net_position": -1509, "current_net_market_value": -9035.36, "long_accounts": 40, "short_accounts": 30, "long_volume": 2696, "short_volume": 4205, "net_position_change_1d": 0.0, "net_position_change_3d": 59.87, "net_position_change_5d": 48.59, "long_short_ratio": 1.33, "long_short_volume_ratio": 0.64, "momentum_score": 32.54, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "JD", "variety_name": "鸡蛋", "signal_type": "强烈看空", "signal_score": -100, "current_net_position": -2749, "current_net_market_value": -8358.04, "long_accounts": 18, "short_accounts": 50, "long_volume": 1118, "short_volume": 3867, "net_position_change_1d": 0.0, "net_position_change_3d": -509.08, "net_position_change_5d": -973.83, "long_short_ratio": 0.36, "long_short_volume_ratio": 0.29, "momentum_score": -100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "RB", "variety_name": "螺纹钢", "signal_type": "适度看多", "signal_score": 42.45, "current_net_position": 2706, "current_net_market_value": 8274.92, "long_accounts": 56, "short_accounts": 15, "long_volume": 3637, "short_volume": 931, "net_position_change_1d": 0.0, "net_position_change_3d": 29.47, "net_position_change_5d": 88.44, "long_short_ratio": 3.73, "long_short_volume_ratio": 3.91, "momentum_score": 35.37, "extreme_warning": false, "date": "2026-12-02", "confidence": "中"}, {"variety": "SP", "variety_name": "纸浆", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 1735, "current_net_market_value": 8216.32, "long_accounts": 45, "short_accounts": 19, "long_volume": 2181, "short_volume": 446, "net_position_change_1d": 0.0, "net_position_change_3d": 17.55, "net_position_change_5d": 278.82, "long_short_ratio": 2.37, "long_short_volume_ratio": 4.89, "momentum_score": 88.91, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "AU", "variety_name": "黄金", "signal_type": "中性观望", "signal_score": -6.71, "current_net_position": -99, "current_net_market_value": -7831.59, "long_accounts": 21, "short_accounts": 33, "long_volume": 103, "short_volume": 202, "net_position_change_1d": 0.0, "net_position_change_3d": 11.61, "net_position_change_5d": -30.26, "long_short_ratio": 0.64, "long_short_volume_ratio": 0.51, "momentum_score": -5.59, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "CS", "variety_name": "玉米淀粉", "signal_type": "中性观望", "signal_score": -11.79, "current_net_position": -3186, "current_net_market_value": -7746.58, "long_accounts": 17, "short_accounts": 27, "long_volume": 811, "short_volume": 3997, "net_position_change_1d": 0.0, "net_position_change_3d": -18.09, "net_position_change_5d": -14.65, "long_short_ratio": 0.63, "long_short_volume_ratio": 0.2, "momentum_score": -9.82, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "PK", "variety_name": "花生", "signal_type": "中性观望", "signal_score": 4.67, "current_net_position": -1684, "current_net_market_value": -6558.61, "long_accounts": 16, "short_accounts": 21, "long_volume": 377, "short_volume": 2061, "net_position_change_1d": 0.0, "net_position_change_3d": -0.72, "net_position_change_5d": 16.3, "long_short_ratio": 0.76, "long_short_volume_ratio": 0.18, "momentum_score": 4.67, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "V", "variety_name": "PVC", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 2535, "current_net_market_value": 6418.52, "long_accounts": 47, "short_accounts": 26, "long_volume": 5116, "short_volume": 2581, "net_position_change_1d": 0.0, "net_position_change_3d": 167.41, "net_position_change_5d": 318.32, "long_short_ratio": 1.81, "long_short_volume_ratio": 1.98, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "PB", "variety_name": "铅", "signal_type": "中性观望", "signal_score": -2.07, "current_net_position": -810, "current_net_market_value": -6322.34, "long_accounts": 13, "short_accounts": 19, "long_volume": 66, "short_volume": 876, "net_position_change_1d": 0.0, "net_position_change_3d": -3.71, "net_position_change_5d": -3.18, "long_short_ratio": 0.68, "long_short_volume_ratio": 0.08, "momentum_score": -2.07, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "LH", "variety_name": "生猪", "signal_type": "中性观望", "signal_score": -28.76, "current_net_position": -476, "current_net_market_value": -6312.83, "long_accounts": 36, "short_accounts": 37, "long_volume": 653, "short_volume": 1129, "net_position_change_1d": 0.0, "net_position_change_3d": -35.61, "net_position_change_5d": -60.27, "long_short_ratio": 0.97, "long_short_volume_ratio": 0.58, "momentum_score": -28.76, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "CJ", "variety_name": "红枣", "signal_type": "适度看空", "signal_score": -41.74, "current_net_position": -1952, "current_net_market_value": -5659.91, "long_accounts": 19, "short_accounts": 60, "long_volume": 1261, "short_volume": 3213, "net_position_change_1d": 0.0, "net_position_change_3d": -71.68, "net_position_change_5d": -44.27, "long_short_ratio": 0.32, "long_short_volume_ratio": 0.39, "momentum_score": -34.79, "extreme_warning": false, "date": "2026-12-02", "confidence": "中"}, {"variety": "RU", "variety_name": "橡胶", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 276, "current_net_market_value": 5265.59, "long_accounts": 27, "short_accounts": 20, "long_volume": 481, "short_volume": 205, "net_position_change_1d": 0.0, "net_position_change_3d": 338.1, "net_position_change_5d": 160.66, "long_short_ratio": 1.35, "long_short_volume_ratio": 2.35, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "SM", "variety_name": "锰硅", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 1754, "current_net_market_value": 5188.63, "long_accounts": 38, "short_accounts": 16, "long_volume": 2053, "short_volume": 299, "net_position_change_1d": 0.0, "net_position_change_3d": -30.48, "net_position_change_5d": 310.77, "long_short_ratio": 2.38, "long_short_volume_ratio": 6.87, "momentum_score": 84.09, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "OI", "variety_name": "菜油", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 497, "current_net_market_value": 5037.97, "long_accounts": 46, "short_accounts": 16, "long_volume": 754, "short_volume": 257, "net_position_change_1d": 0.0, "net_position_change_3d": 368.87, "net_position_change_5d": 340.1, "long_short_ratio": 2.88, "long_short_volume_ratio": 2.93, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "HC", "variety_name": "热卷", "signal_type": "中性观望", "signal_score": 13.29, "current_net_position": -1435, "current_net_market_value": -4557.42, "long_accounts": 23, "short_accounts": 30, "long_volume": 760, "short_volume": 2195, "net_position_change_1d": 0.0, "net_position_change_3d": -13.89, "net_position_change_5d": 58.2, "long_short_ratio": 0.77, "long_short_volume_ratio": 0.35, "momentum_score": 13.29, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "SF", "variety_name": "硅铁", "signal_type": "中性观望", "signal_score": 0.63, "current_net_position": 1490, "current_net_market_value": 4399.63, "long_accounts": 42, "short_accounts": 13, "long_volume": 1713, "short_volume": 223, "net_position_change_1d": 0.0, "net_position_change_3d": 6.96, "net_position_change_5d": -5.22, "long_short_ratio": 3.23, "long_short_volume_ratio": 7.68, "momentum_score": 0.52, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "Y", "variety_name": "豆油", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 521, "current_net_market_value": 4356.22, "long_accounts": 32, "short_accounts": 31, "long_volume": 972, "short_volume": 451, "net_position_change_1d": 0.0, "net_position_change_3d": 269.16, "net_position_change_5d": 181.41, "long_short_ratio": 1.03, "long_short_volume_ratio": 2.16, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "P", "variety_name": "棕榈油", "signal_type": "适度看多", "signal_score": 50.74, "current_net_position": -452, "current_net_market_value": -4167.16, "long_accounts": 41, "short_accounts": 46, "long_volume": 682, "short_volume": 1134, "net_position_change_1d": 0.0, "net_position_change_3d": 83.74, "net_position_change_5d": 85.4, "long_short_ratio": 0.89, "long_short_volume_ratio": 0.6, "momentum_score": 50.74, "extreme_warning": false, "date": "2026-12-02", "confidence": "中"}, {"variety": "EC", "variety_name": "集运指数", "signal_type": "适度看多", "signal_score": 42.2, "current_net_position": 312, "current_net_market_value": 3952.36, "long_accounts": 34, "short_accounts": 6, "long_volume": 361, "short_volume": 49, "net_position_change_1d": 0.0, "net_position_change_3d": 91.41, "net_position_change_5d": 25.81, "long_short_ratio": 5.67, "long_short_volume_ratio": 7.37, "momentum_score": 35.17, "extreme_warning": false, "date": "2026-12-02", "confidence": "中"}, {"variety": "SC", "variety_name": "原油", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 62, "current_net_market_value": 3808.45, "long_accounts": 28, "short_accounts": 21, "long_volume": 131, "short_volume": 69, "net_position_change_1d": 0.0, "net_position_change_3d": 10.71, "net_position_change_5d": 1133.33, "long_short_ratio": 1.33, "long_short_volume_ratio": 1.9, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "RM", "variety_name": "菜粕", "signal_type": "中性观望", "signal_score": 10.65, "current_net_position": 1423, "current_net_market_value": 3261.42, "long_accounts": 48, "short_accounts": 15, "long_volume": 2942, "short_volume": 1519, "net_position_change_1d": 0.0, "net_position_change_3d": 1.14, "net_position_change_5d": 28.43, "long_short_ratio": 3.2, "long_short_volume_ratio": 1.94, "momentum_score": 8.87, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "FG", "variety_name": "玻璃", "signal_type": "强烈看空", "signal_score": -88.69, "current_net_position": -1825, "current_net_market_value": -3012.98, "long_accounts": 34, "short_accounts": 45, "long_volume": 3762, "short_volume": 5587, "net_position_change_1d": 0.0, "net_position_change_3d": -135.1, "net_position_change_5d": -160.53, "long_short_ratio": 0.76, "long_short_volume_ratio": 0.67, "momentum_score": -88.69, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "UR", "variety_name": "尿素", "signal_type": "中性观望", "signal_score": -38.85, "current_net_position": 851, "current_net_market_value": 3012.16, "long_accounts": 29, "short_accounts": 21, "long_volume": 1274, "short_volume": 423, "net_position_change_1d": 0.0, "net_position_change_3d": -62.13, "net_position_change_5d": -67.37, "long_short_ratio": 1.38, "long_short_volume_ratio": 3.01, "momentum_score": -38.85, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "L", "variety_name": "塑料", "signal_type": "中性观望", "signal_score": -10.37, "current_net_position": -495, "current_net_market_value": -2507.7, "long_accounts": 37, "short_accounts": 23, "long_volume": 1426, "short_volume": 1921, "net_position_change_1d": 0.0, "net_position_change_3d": -43.06, "net_position_change_5d": 8.5, "long_short_ratio": 1.61, "long_short_volume_ratio": 0.74, "momentum_score": -10.37, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "SH", "variety_name": "烧碱", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 453, "current_net_market_value": 2098.33, "long_accounts": 50, "short_accounts": 30, "long_volume": 1620, "short_volume": 1167, "net_position_change_1d": 0.0, "net_position_change_3d": 206.09, "net_position_change_5d": 119.74, "long_short_ratio": 1.67, "long_short_volume_ratio": 1.39, "momentum_score": 97.75, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "BC", "variety_name": "阴极铜", "signal_type": "中性观望", "signal_score": 8.68, "current_net_position": -47, "current_net_market_value": -2024.71, "long_accounts": 3, "short_accounts": 3, "long_volume": 5, "short_volume": 52, "net_position_change_1d": 0.0, "net_position_change_3d": 6.0, "net_position_change_5d": 22.95, "long_short_ratio": 1.0, "long_short_volume_ratio": 0.1, "momentum_score": 8.68, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "PG", "variety_name": "LPG", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 178, "current_net_market_value": 2006.48, "long_accounts": 22, "short_accounts": 22, "long_volume": 258, "short_volume": 80, "net_position_change_1d": 0.0, "net_position_change_3d": 3066.67, "net_position_change_5d": 213.38, "long_short_ratio": 1.0, "long_short_volume_ratio": 3.23, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "BU", "variety_name": "BU", "signal_type": "中性观望", "signal_score": 1.36, "current_net_position": -406, "current_net_market_value": -1703.09, "long_accounts": 25, "short_accounts": 24, "long_volume": 527, "short_volume": 933, "net_position_change_1d": 0.0, "net_position_change_3d": -17.68, "net_position_change_5d": 22.22, "long_short_ratio": 1.04, "long_short_volume_ratio": 0.56, "momentum_score": 1.36, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "BR", "variety_name": "丁二烯橡胶", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 207, "current_net_market_value": 1586.93, "long_accounts": 32, "short_accounts": 11, "long_volume": 638, "short_volume": 431, "net_position_change_1d": 0.0, "net_position_change_3d": 191.19, "net_position_change_5d": 149.88, "long_short_ratio": 2.91, "long_short_volume_ratio": 1.48, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "EB", "variety_name": "苯乙烯", "signal_type": "强烈看多", "signal_score": 70.6, "current_net_position": 296, "current_net_market_value": 1293.41, "long_accounts": 30, "short_accounts": 24, "long_volume": 1397, "short_volume": 1101, "net_position_change_1d": 0.0, "net_position_change_3d": 119.35, "net_position_change_5d": 116.0, "long_short_ratio": 1.25, "long_short_volume_ratio": 1.27, "momentum_score": 70.6, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "AP", "variety_name": "苹果", "signal_type": "中性观望", "signal_score": -25.99, "current_net_position": 208, "current_net_market_value": 1152.95, "long_accounts": 34, "short_accounts": 25, "long_volume": 576, "short_volume": 368, "net_position_change_1d": 0.0, "net_position_change_3d": -36.39, "net_position_change_5d": -50.24, "long_short_ratio": 1.36, "long_short_volume_ratio": 1.57, "momentum_score": -25.99, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "LU", "variety_name": "低硫燃料油", "signal_type": "中性观望", "signal_score": 14.82, "current_net_position": -252, "current_net_market_value": -1144.76, "long_accounts": 9, "short_accounts": 16, "long_volume": 185, "short_volume": 437, "net_position_change_1d": 0.0, "net_position_change_3d": -6.33, "net_position_change_5d": 47.5, "long_short_ratio": 0.56, "long_short_volume_ratio": 0.42, "momentum_score": 12.35, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "A", "variety_name": "豆一", "signal_type": "中性观望", "signal_score": 17.73, "current_net_position": -208, "current_net_market_value": -1076.31, "long_accounts": 18, "short_accounts": 28, "long_volume": 274, "short_volume": 482, "net_position_change_1d": 0.0, "net_position_change_3d": -38.67, "net_position_change_5d": 87.91, "long_short_ratio": 0.64, "long_short_volume_ratio": 0.57, "momentum_score": 14.77, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "AD", "variety_name": "铸造铝合金", "signal_type": "适度看多", "signal_score": 52.04, "current_net_position": -51, "current_net_market_value": -1044.75, "long_accounts": 0, "short_accounts": 6, "long_volume": 0, "short_volume": 51, "net_position_change_1d": 0.0, "net_position_change_3d": 71.82, "net_position_change_5d": 72.73, "long_short_ratio": 0.0, "long_short_volume_ratio": 0.0, "momentum_score": 43.36, "extreme_warning": false, "date": "2026-12-02", "confidence": "中"}, {"variety": "B", "variety_name": "豆二", "signal_type": "强烈看多", "signal_score": 100, "current_net_position": 235, "current_net_market_value": 1009.85, "long_accounts": 15, "short_accounts": 18, "long_volume": 774, "short_volume": 539, "net_position_change_1d": 0.0, "net_position_change_3d": 939.29, "net_position_change_5d": 116.4, "long_short_ratio": 0.83, "long_short_volume_ratio": 1.44, "momentum_score": 100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "AO", "variety_name": "氧化铝", "signal_type": "中性观望", "signal_score": 22.81, "current_net_position": 166, "current_net_market_value": 891.77, "long_accounts": 27, "short_accounts": 20, "long_volume": 442, "short_volume": 276, "net_position_change_1d": 0.0, "net_position_change_3d": -31.97, "net_position_change_5d": 108.02, "long_short_ratio": 1.35, "long_short_volume_ratio": 1.6, "momentum_score": 22.81, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "FU", "variety_name": "燃料油", "signal_type": "适度看多", "signal_score": 57.11, "current_net_position": 212, "current_net_market_value": 880.92, "long_accounts": 20, "short_accounts": 25, "long_volume": 810, "short_volume": 598, "net_position_change_1d": 0.0, "net_position_change_3d": 17.78, "net_position_change_5d": 172.6, "long_short_ratio": 0.8, "long_short_volume_ratio": 1.35, "momentum_score": 57.11, "extreme_warning": false, "date": "2026-12-02", "confidence": "中"}, {"variety": "CY", "variety_name": "棉纱", "signal_type": "中性观望", "signal_score": -35.24, "current_net_position": -34, "current_net_market_value": -732.7, "long_accounts": 0, "short_accounts": 5, "long_volume": 0, "short_volume": 34, "net_position_change_1d": 0.0, "net_position_change_3d": -61.9, "net_position_change_5d": -36.0, "long_short_ratio": 0.0, "long_short_volume_ratio": 0.0, "momentum_score": -29.37, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "SI", "variety_name": "SI", "signal_type": "适度看多", "signal_score": 41.68, "current_net_position": -167, "current_net_market_value": -692.74, "long_accounts": 18, "short_accounts": 28, "long_volume": 214, "short_volume": 381, "net_position_change_1d": 0.0, "net_position_change_3d": 24.43, "net_position_change_5d": 91.36, "long_short_ratio": 0.64, "long_short_volume_ratio": 0.56, "momentum_score": 34.74, "extreme_warning": false, "date": "2026-12-02", "confidence": "中"}, {"variety": "PL", "variety_name": "PL", "signal_type": "适度看多", "signal_score": 53.9, "current_net_position": 72, "current_net_market_value": 652.71, "long_accounts": 10, "short_accounts": 4, "long_volume": 79, "short_volume": 7, "net_position_change_1d": 0.0, "net_position_change_3d": 44.0, "net_position_change_5d": 105.71, "long_short_ratio": 2.5, "long_short_volume_ratio": 11.29, "momentum_score": 44.91, "extreme_warning": false, "date": "2026-12-02", "confidence": "中"}, {"variety": "PR", "variety_name": "PR", "signal_type": "中性观望", "signal_score": 33.66, "current_net_position": 83, "current_net_market_value": 651.21, "long_accounts": 16, "short_accounts": 8, "long_volume": 115, "short_volume": 32, "net_position_change_1d": 0.0, "net_position_change_3d": 33.87, "net_position_change_5d": 59.62, "long_short_ratio": 2.0, "long_short_volume_ratio": 3.59, "momentum_score": 28.05, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "SS", "variety_name": "不锈钢", "signal_type": "适度看多", "signal_score": 58.2, "current_net_position": 59, "current_net_market_value": 426.44, "long_accounts": 21, "short_accounts": 10, "long_volume": 293, "short_volume": 234, "net_position_change_1d": 0.0, "net_position_change_3d": 31.11, "net_position_change_5d": 130.57, "long_short_ratio": 2.1, "long_short_volume_ratio": 1.25, "momentum_score": 48.5, "extreme_warning": false, "date": "2026-12-02", "confidence": "中"}, {"variety": "SR", "variety_name": "白糖", "signal_type": "中性观望", "signal_score": 26.43, "current_net_position": 68, "current_net_market_value": 380.58, "long_accounts": 26, "short_accounts": 25, "long_volume": 734, "short_volume": 666, "net_position_change_1d": 0.0, "net_position_change_3d": -19.05, "net_position_change_5d": 107.14, "long_short_ratio": 1.04, "long_short_volume_ratio": 1.1, "momentum_score": 26.43, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "PF", "variety_name": "短纤", "signal_type": "中性观望", "signal_score": 12.78, "current_net_position": -60, "current_net_market_value": -231.08, "long_accounts": 24, "short_accounts": 11, "long_volume": 401, "short_volume": 461, "net_position_change_1d": 0.0, "net_position_change_3d": -36.36, "net_position_change_5d": 78.95, "long_short_ratio": 2.18, "long_short_volume_ratio": 0.87, "momentum_score": 12.78, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "PX", "variety_name": "对二甲苯", "signal_type": "强烈看多", "signal_score": 72.06, "current_net_position": 45, "current_net_market_value": 181.28, "long_accounts": 20, "short_accounts": 18, "long_volume": 420, "short_volume": 375, "net_position_change_1d": 0.0, "net_position_change_3d": 117.58, "net_position_change_5d": 122.61, "long_short_ratio": 1.11, "long_short_volume_ratio": 1.12, "momentum_score": 72.06, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "SO", "variety_name": "SO", "signal_type": "强烈看空", "signal_score": -100, "current_net_position": -18, "current_net_market_value": -180.3, "long_accounts": 3, "short_accounts": 3, "long_volume": 3, "short_volume": 21, "net_position_change_1d": 0.0, "net_position_change_3d": -500.0, "net_position_change_5d": 10.0, "long_short_ratio": 1.0, "long_short_volume_ratio": 0.14, "momentum_score": -100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "OP", "variety_name": "OP", "signal_type": "中性观望", "signal_score": 24.34, "current_net_position": 34, "current_net_market_value": 125.2, "long_accounts": 3, "short_accounts": 0, "long_volume": 34, "short_volume": 0, "net_position_change_1d": 0.0, "net_position_change_3d": 25.93, "net_position_change_5d": 41.67, "long_short_ratio": 3.0, "long_short_volume_ratio": 34.0, "momentum_score": 20.28, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "BZ", "variety_name": "BZ", "signal_type": "强烈看多", "signal_score": 73.46, "current_net_position": 9, "current_net_market_value": 73.69, "long_accounts": 10, "short_accounts": 9, "long_volume": 49, "short_volume": 40, "net_position_change_1d": 0.0, "net_position_change_3d": 133.33, "net_position_change_5d": 111.54, "long_short_ratio": 1.11, "long_short_volume_ratio": 1.23, "momentum_score": 73.46, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "LC", "variety_name": "LC", "signal_type": "适度看多", "signal_score": 59.92, "current_net_position": -2, "current_net_market_value": -46.02, "long_accounts": 31, "short_accounts": 36, "long_volume": 673, "short_volume": 675, "net_position_change_1d": 0.0, "net_position_change_3d": 99.82, "net_position_change_5d": 99.91, "long_short_ratio": 0.86, "long_short_volume_ratio": 1.0, "momentum_score": 59.92, "extreme_warning": false, "date": "2026-12-02", "confidence": "中"}, {"variety": "PT", "variety_name": "PT", "signal_type": "中性观望", "signal_score": -34.07, "current_net_position": -109, "current_net_market_value": -35.16, "long_accounts": 2, "short_accounts": 15, "long_volume": 4, "short_volume": 113, "net_position_change_1d": 0.0, "net_position_change_3d": -98.18, "net_position_change_5d": 3.54, "long_short_ratio": 0.13, "long_short_volume_ratio": 0.04, "momentum_score": -28.39, "extreme_warning": false, "date": "2026-12-02", "confidence": "低"}, {"variety": "LG", "variety_name": "LG", "signal_type": "强烈看空", "signal_score": -79.94, "current_net_position": -15, "current_net_market_value": -12.04, "long_accounts": 3, "short_accounts": 3, "long_volume": 15, "short_volume": 30, "net_position_change_1d": 0.0, "net_position_change_3d": -287.5, "net_position_change_5d": 21.05, "long_short_ratio": 1.0, "long_short_volume_ratio": 0.5, "momentum_score": -79.94, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}, {"variety": "PD", "variety_name": "PD", "signal_type": "强烈看空", "signal_score": -100, "current_net_position": -10, "current_net_market_value": -2.15, "long_accounts": 2, "short_accounts": 9, "long_volume": 7, "short_volume": 17, "net_position_change_1d": 0.0, "net_position_change_3d": -433.33, "net_position_change_5d": 87.5, "long_short_ratio": 0.22, "long_short_volume_ratio": 0.41, "momentum_score": -100, "extreme_warning": false, "date": "2026-12-02", "confidence": "高"}];
+        
+        // 排名图表
+        function initRankChart() {
+            const sorted = [...signalsData].sort((a, b) => Math.abs(b.signal_score) - Math.abs(a.signal_score)).slice(0, 15);
+            const chart = echarts.init(document.getElementById('rankChart'));
+            chart.setOption({
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function(p) { return p[0].name + '<br>得分: ' + p[0].value; } },
+                grid: { left: '3%', right: '8%', bottom: '3%', containLabel: true },
+                xAxis: { type: 'value', min: -100, max: 100, axisLabel: { formatter: '{value}' } },
+                yAxis: { type: 'category', data: sorted.map(d => d.variety + ' ' + d.variety_name).reverse(), axisLabel: { fontSize: 11 } },
+                series: [{
+                    type: 'bar',
+                    data: sorted.map(d => ({
+                        value: d.signal_score,
+                        itemStyle: { color: d.signal_score > 0 ? '#f5222d' : '#52c41a' }
+                    })).reverse()
+                }]
+            });
+        }
+
+        // 散点图
+        function initScatterChart() {
+            const chart = echarts.init(document.getElementById('scatterChart'));
+            const seriesData = signalsData.map(d => [d.long_short_ratio, d.signal_score, d.variety, d.variety_name, d.signal_type]);
+            chart.setOption({
+                tooltip: {
+                    formatter: function(p) {
+                        return p.data[2] + ' ' + p.data[3] + '<br>信号: ' + p.data[4] + '<br>多空比: ' + p.data[0].toFixed(2) + '<br>得分: ' + p.data[1].toFixed(2);
+                    }
+                },
+                grid: { left: '3%', right: '4%', bottom: '10%', containLabel: true },
+                xAxis: { type: 'value', name: '多空账户比', nameLocation: 'middle', nameGap: 25, min: 0 },
+                yAxis: { type: 'value', name: '信号得分', min: -100, max: 100 },
+                series: [{
+                    type: 'scatter',
+                    data: seriesData,
+                    symbolSize: function(d) { return Math.max(8, Math.abs(d[1]) / 4); },
+                    itemStyle: {
+                        color: function(p) {
+                            const score = p.data[1];
+                            if (score >= 70) return '#f5222d';
+                            if (score >= 40) return '#ff7875';
+                            if (score <= -70) return '#52c41a';
+                            if (score <= -40) return '#95de64';
+                            return '#faad14';
+                        }
+                    }
+                }]
+            });
+        }
+
+        // 饼图
+        function initPieChart() {
+            const counts = {};
+            signalsData.forEach(d => { counts[d.signal_type] = (counts[d.signal_type] || 0) + 1; });
+            const chart = echarts.init(document.getElementById('pieChart'));
+            chart.setOption({
+                tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+                legend: { orient: 'vertical', left: 'left', top: 'center' },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['60%', '50%'],
+                    data: Object.entries(counts).map(([k, v]) => ({ name: k, value: v })),
+                    itemStyle: {
+                        color: function(p) {
+                            const colors = {
+                                '强烈看多': '#f5222d', '适度看多': '#ff7875',
+                                '中性': '#faad14',
+                                '适度看空': '#95de64', '强烈看空': '#52c41a'
+                            };
+                            return colors[p.name] || '#999';
+                        }
+                    }
+                }]
+            });
+        }
+
+        // 柱状图
+        function initBarChart() {
+            const sorted = [...signalsData].sort((a, b) => Math.abs(b.current_net_market_value) - Math.abs(a.current_net_market_value)).slice(0, 15);
+            const chart = echarts.init(document.getElementById('barChart'));
+            chart.setOption({
+                tooltip: { trigger: 'axis', formatter: function(p) { return p[0].name + '<br>市值: ' + p[0].value + '万'; } },
+                grid: { left: '3%', right: '4%', bottom: '10%', containLabel: true },
+                xAxis: { type: 'category', data: sorted.map(d => d.variety), axisLabel: { rotate: 0 } },
+                yAxis: { type: 'value', name: '市值(万)' },
+                series: [{
+                    type: 'bar',
+                    data: sorted.map(d => ({
+                        value: d.current_net_market_value,
+                        itemStyle: { color: d.current_net_market_value > 0 ? '#f5222d' : '#52c41a' }
+                    }))
+                }]
+            });
+        }
+
+        // 更新表格
+        function updateTable() {
+            const tbody = document.getElementById('tableBody');
+            const sorted = [...signalsData].sort((a, b) => Math.abs(b.signal_score) - Math.abs(a.signal_score));
+            
+            tbody.innerHTML = sorted.map((d, i) => {
+                const badgeClass = {
+                    '强烈看多': 'strong-long', '适度看多': 'moderate-long',
+                    '中性': 'neutral',
+                    '适度看空': 'moderate-short', '强烈看空': 'strong-short'
+                }[d.signal_type] || 'neutral';
+                
+                const scorePercent = Math.abs(d.signal_score);
+                const scoreColor = d.signal_score > 0 ? 'red' : 'green';
+                
+                return `<tr>
+                    <td class="number">${i + 1}</td>
+                    <td><strong>${d.variety}</strong><br><small style="color:#999">${d.variety_name}</small></td>
+                    <td><span class="badge ${badgeClass}">${d.signal_type}</span></td>
+                    <td>
+                        <span class="number ${scoreColor}">${d.signal_score > 0 ? '+' : ''}${d.signal_score}</span>
+                        <div class="score-bar"><div class="fill ${scoreColor}" style="width:${scorePercent}%"></div></div>
+                    </td>
+                    <td class="number ${d.current_net_position > 0 ? 'red' : 'green'}">${d.current_net_position > 0 ? '+' : ''}${d.current_net_position}</td>
+                    <td class="number ${d.current_net_market_value > 0 ? 'red' : 'green'}">${d.current_net_market_value > 0 ? '+' : ''}${d.current_net_market_value}</td>
+                    <td class="number">${d.long_short_ratio}</td>
+                    <td class="number ${d.net_position_change_1d > 0 ? 'red' : 'green'}">${d.net_position_change_1d > 0 ? '+' : ''}${d.net_position_change_1d}%</td>
+                    <td class="number ${d.net_position_change_3d > 0 ? 'red' : 'green'}">${d.net_position_change_3d > 0 ? '+' : ''}${d.net_position_change_3d}%</td>
+                    <td class="number ${d.net_position_change_5d > 0 ? 'red' : 'green'}">${d.net_position_change_5d > 0 ? '+' : ''}${d.net_position_change_5d}%</td>
+                    <td>${d.confidence}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        // 初始化
+        initRankChart();
+        initScatterChart();
+        initPieChart();
+        initBarChart();
+        updateTable();
+    </script>
+</body>
+</html>
